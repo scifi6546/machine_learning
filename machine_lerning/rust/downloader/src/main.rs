@@ -150,7 +150,7 @@ fn plot_fft_data(input: &[f64], frequency_data: &[Complex], title: &str, sample_
     root.present().expect("failed to generate image");
 }
 fn main() {
-    println!("{}",std::env::var("PATH").unwrap());
+    println!("{}", std::env::var("PATH").unwrap());
     // data fetch
     let mut client = WaveformClient::new().unwrap();
     let connection = ConnectionBuilder::default()
@@ -184,17 +184,20 @@ fn main() {
                 println!("{}", trace.channel());
                 // converting data from int32 (signed) to double (8 bytes)
                 let data_f64 = trace.data().iter().map(|v| *v as f64).collect::<Vec<_>>();
+                let window_length = 50 * 10;
                 // fun part, where the frequencies are calculated
-                let spectrogram =
-                    fft::Data::new(data_f64, trace.sampling_rate()).compute_short_term_fft(10000);
+                let spectrogram = fft::Data::new(data_f64, trace.sampling_rate())
+                    .compute_short_term_fft(window_length, 5 * window_length / 6);
                 let title = format!("ak{}_{}_{}", event.event_name, station, trace.channel());
                 println!("{}", title);
                 spectrogram.plot(
                     fft::ShortTermFFTPlotOptions::new(&title)
                         .color_transform(fft::ColorTransformFunction::Log10),
                 );
+                spectrogram.save_raw_image();
                 let metadata_file = format!("../load_data/metadata/{}_metadata.txt", title);
-                let spectrogram_file = format!("../load_data/spectrogram/{}_spectrogram.bin", title);
+                let spectrogram_file =
+                    format!("../load_data/spectrogram/{}_spectrogram.bin", title);
                 fs::create_dir_all("./output_data/").unwrap();
                 // raw data is saved to disk for c program
                 spectrogram.save_c_format(&metadata_file, &spectrogram_file);

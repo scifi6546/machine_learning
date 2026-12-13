@@ -20,3 +20,11 @@ Data Analysis idea
 Make FFT windows overlap (possibly 1/4 overlap), aim for 10 hz
 Get low, medium high frequency pics
 play with scaling function
+
+
+
+
+
+
+4 hz max
+probabbly 2 seconds

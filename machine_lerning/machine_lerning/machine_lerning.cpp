@@ -90,7 +90,16 @@ int main()
 
 		unsigned int pixel_size = 4;
 		int i1, j, R, G, B, A = 253;
-
+		// I (Nick) think it is a linear map
+		// so from 0 to .5:
+		// B goes from 255 to 0
+		// G Goes from 0 to 255
+		// R stays 0
+		// 
+		// From 0.5 to 1:
+		// Red goes from 0 to 255
+		// Green Goes from 255 to 0
+		// B stays 0
 		// Create Pixel index table
 		for (i1 = 0, R = 0, G = 0, B = 255; i1 < 512; i1 += 2) {
 			j = i1 + 1;

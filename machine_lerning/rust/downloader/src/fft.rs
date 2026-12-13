@@ -15,7 +15,7 @@ impl Complex {
         (self.real * self.real + self.imaginary * self.imaginary).sqrt()
     }
 }
-pub fn make_fft(data: &[f64]) -> Vec<Complex> {
+fn make_fft(data: &[f64]) -> Vec<Complex> {
     let n = data.len();
     let mut aligned_input = AlignedVec::new(n);
 
@@ -50,14 +50,36 @@ impl Data {
         Self { data, sample_rate }
     }
     /// computes an fft with the given window length
-    pub fn compute_short_term_fft(&self, window_length: usize) -> ShortTermFFT {
+    pub fn compute_short_term_fft(
+        &self,
+        window_length: usize,
+        num_overlap_elements: usize,
+    ) -> ShortTermFFT {
+        // must be able to make progress
+        assert!(window_length > num_overlap_elements);
+        let advance = window_length - num_overlap_elements;
         // calculating the number of windows, does not depend on time but on number of points
-        let number_windows = self.data.len() / window_length;
+        let number_windows = {
+            let mut number_windows = 0;
+            let mut index = 0;
+            loop {
+                if index + window_length <= self.data.len() {
+                    number_windows += 1;
+                    index += advance;
+                } else {
+                    break;
+                }
+            }
+            number_windows
+        };
+        //let number_windows = self.data.len() / advance;
         let mut fft_window_data = Vec::new();
         let mut frequency_map = None;
         println!("number windows: {}", number_windows);
         for i in 0..number_windows {
-            let window_data = &self.data[(i * window_length)..((i + 1) * window_length)];
+            let start_index = i * advance;
+            let end_index = start_index + window_length;
+            let window_data = &self.data[start_index..end_index];
             // multiplier for window, used to cancel edge effects, looks roughly like a normal curve
             let window_data = window::hann(window_data);
             // on this line the window are converted to frequencies
@@ -116,6 +138,18 @@ pub struct ShortTermFFT {
     number_windows: usize,
 }
 impl ShortTermFFT {
+    pub fn save_raw_image(&self) {
+        std::fs::create_dir_all("./spectrogram_pictures_raw");
+        let save_path = format!(
+            "./spectrogram_pictures_raw/{}_spectrogram.png",
+            options.title
+        );
+        let img = image::RgbImage::new(self.number_windows as u32, self.frequency_map.len() as u32);
+        for y in 0..self.frequency_map.len() {
+            for x in 0..self.number_windows {}
+        }
+        img.save(save_path).expect("failed to save raw image");
+    }
     pub fn plot(&self, options: ShortTermFFTPlotOptions<'_>) {
         use plotters::prelude::*;
         std::fs::create_dir_all("./spectrogram_pictures");
@@ -170,10 +204,17 @@ impl ShortTermFFT {
                         };
                         let y_bottom = if y > 0 { self.frequency_map[y - 1] } else { 0. };
                         let y_top = self.frequency_map[y];
+                        let red = if v > 0.5 { 2.0 * (v - 0.5) * 255. } else { 0. };
+                        let green = if v > 0.5 {
+                            (1.0 - 2.0 * (v - 0.5)) * 255.
+                        } else {
+                            2.0 * v * 255.
+                        };
+                        let blue = if v > 0.5 { 0. } else { (0.5 - v) * 2. * 255.0 };
 
                         Rectangle::new(
                             [(x as f64, y_bottom), (x as f64 + 1., y_top)],
-                            HSLColor(v, 1., v).filled(),
+                            RGBColor(red as u8, green as u8, blue as u8).filled(),
                         )
                     }),
             )
